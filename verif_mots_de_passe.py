@@ -8,6 +8,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "Test_Mots_De_Passe.db"
+MAX_FORCE_BRUTE_CANDIDATES = 100_000
 
 
 def charger_dictionnaire(fichier):
@@ -102,33 +103,39 @@ def trouver_mot_special_chiffre(utilisateurs, mots, speciaux, borne=100):
     return resultat
 
 
-def force_brute(utilisateurs, speciaux, charset=None):
-    """Teste toutes les chaînes exactement longues de 4 caractères.
+def force_brute(utilisateurs, speciaux, charset=None, max_candidates=MAX_FORCE_BRUTE_CANDIDATES):
+    """Recherche des chaînes de 4 caractères, avec un plafond d'essais.
 
-    Le jeu de caractères peut être réduit pour une démonstration ou un test.
-    L'espace de recherche par défaut reste potentiellement très coûteux.
+    Retourne (correspondances, nombre_essais, recherche_complete). La recherche est volontairement
+    bornée : l'absence de résultat ne signifie pas que la cible est introuvable.
     """
+    if max_candidates < 0:
+        raise ValueError("max_candidates doit être positif ou nul.")
     if charset is None:
         charset = string.ascii_letters + string.digits + "".join(speciaux)
     charset = "".join(dict.fromkeys(charset))
     cibles = {password: login for login, password in utilisateurs if len(password) == 4}
     trouves = []
     if not cibles or not charset:
-        return trouves
+        return trouves, 0, not cibles
+    essais = 0
     for combinaison in itertools.product(charset, repeat=4):
+        if essais >= max_candidates:
+            break
         candidat = "".join(combinaison)
+        essais += 1
         if candidat in cibles:
             trouves.append((cibles.pop(candidat), candidat))
             if not cibles:
                 break
-    return trouves
+    return trouves, essais, not cibles
 
 
 def afficher_resultats(titre, resultats):
     print(f"\n{titre}")
     if resultats:
-        for login, candidat in resultats:
-            print(f"{login} : {candidat}")
+        for login, _candidat in resultats:
+            print(f"{login} : correspondance trouvée (valeur masquée)")
     else:
         print("Aucune correspondance trouvée.")
 
@@ -138,7 +145,7 @@ def menu():
     print("1 - Mot exact\n2 - Mot + nombre\n3 - Mot + couleur")
     print("4 - Mot + caractère spécial + couleur")
     print("5 - Mot + caractère spécial + nombre")
-    print("6 - Force brute (exactement 4 caractères)\n7 - Quitter")
+    print(f"6 - Recherche bornée (4 caractères, {MAX_FORCE_BRUTE_CANDIDATES:,} essais max.)\n7 - Quitter")
     return input("Choisis une option : ").strip()
 
 
@@ -156,7 +163,7 @@ def main():
         "3": ("Mot + couleur", lambda: trouver_mot_couleur(utilisateurs, donnees["mots"], donnees["couleurs"])),
         "4": ("Mot + caractère spécial + couleur", lambda: trouver_mot_special_couleur(utilisateurs, donnees["mots"], donnees["speciaux"], donnees["couleurs"])),
         "5": ("Mot + caractère spécial + nombre", lambda: trouver_mot_special_chiffre(utilisateurs, donnees["mots"], donnees["speciaux"])),
-        "6": ("Force brute sur exactement 4 caractères", lambda: force_brute(utilisateurs, donnees["speciaux"])),
+        "6": ("Recherche bornée sur exactement 4 caractères", lambda: force_brute(utilisateurs, donnees["speciaux"])),
     }
     while True:
         try:
@@ -170,7 +177,15 @@ def main():
         action = actions.get(choix)
         if action:
             titre, fonction = action
-            afficher_resultats(titre, fonction())
+            resultat = fonction()
+            if choix == "6":
+                correspondances, essais, recherche_complete = resultat
+                afficher_resultats(titre, correspondances)
+                print(f"Nombre de candidats testés : {essais:,} (plafond : {MAX_FORCE_BRUTE_CANDIDATES:,}).".replace(",", " "))
+                if not recherche_complete:
+                    print("Plafond atteint : la recherche est incomplète; l’absence de résultat ne prouve pas que la cible est introuvable.")
+            else:
+                afficher_resultats(titre, resultat)
         else:
             print("Option invalide. Choisis un nombre de 1 à 7.")
 

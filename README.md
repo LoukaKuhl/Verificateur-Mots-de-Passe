@@ -20,7 +20,7 @@ Dans une copie locale du dépôt, vous pouvez aussi vous placer à sa racine pui
 python3 verif_mots_de_passe.py
 ```
 
-Le programme trouve les fichiers JSON et la base SQLite à partir de l’emplacement du script, et non du répertoire courant. Le menu propose les recherches exactes, les variantes mot + nombre, mot + couleur et mot + caractère spécial, ainsi qu’une recherche par force brute.
+Le programme trouve les fichiers JSON et la base SQLite à partir de l’emplacement du script, et non du répertoire courant. Le menu propose les recherches exactes, les variantes mot + nombre, mot + couleur et mot + caractère spécial, ainsi qu’une recherche de quatre caractères strictement bornée à 100 000 candidats. Les résultats affichent le compte de démonstration, mais masquent toujours la valeur du mot de passe.
 
 ## Structure
 
@@ -42,10 +42,10 @@ python3 -c "import sqlite3; c=sqlite3.connect('Test_Mots_De_Passe.db'); c.execut
 python3 -m unittest discover -s tests -v
 ```
 
-Les tests vérifient le chargement des données et des recherches déterministes. Ils ne lancent pas la force brute exhaustive.
+Les tests vérifient le chargement des données, les recherches déterministes, le plafond de candidats et le masquage des valeurs. La recherche ne dépasse jamais 100 000 candidats; les tests la lancent sur un alphabet miniature uniquement.
 
 ## Limites
 
-La force brute teste exactement quatre caractères, comme indiqué au tableau du TP. Son alphabet par défaut comprend les lettres ASCII, les chiffres et les caractères de `speciaux.json`. Le nombre de combinaisons croît très vite avec la taille de cet alphabet ; le choix de cette option peut donc prendre longtemps. Le moteur s’arrête quand toutes les cibles de quatre caractères ont été trouvées. Les recherches par dictionnaire ne couvrent que les listes et bornes codées dans cet exercice.
+La recherche brute teste des chaînes de exactement quatre caractères, avec un plafond de 100 000 candidats. Son alphabet comprend les lettres ASCII, les chiffres et les caractères de `speciaux.json`. La recherche s’arrête dès que toutes les cibles de quatre caractères sont trouvées ou que le plafond est atteint. Si aucune correspondance n’est affichée, cela ne prouve pas que la cible est introuvable : la recherche peut simplement avoir atteint sa limite. Les recherches par dictionnaire ne couvrent que les listes et bornes codées dans cet exercice.
 
-Ce programme n’est ni un outil d’audit de systèmes ni un mécanisme de stockage sécurisé. La base d’exemple conserve volontairement des chaînes en clair afin de faciliter le TP. Ne l’utilisez qu’avec les comptes fictifs fournis et ne la connectez à aucun système réel.
+Le programme masque les mots de passe dans son affichage. Il n’est ni un outil d’audit de systèmes ni un mécanisme de stockage sécurisé. La base d’exemple conserve volontairement des chaînes en clair afin de faciliter le TP. Ne l’utilisez qu’avec les comptes fictifs fournis et ne la connectez à aucun système réel.

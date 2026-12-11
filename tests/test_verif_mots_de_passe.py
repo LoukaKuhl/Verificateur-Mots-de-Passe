@@ -26,7 +26,28 @@ class ChargementEtRecherchesTests(unittest.TestCase):
         self.assertEqual(app.trouver_mot_special_couleur(comptes, ["cours"], ["!"], ["Vert"]), [("DEMO_a", "cours!Vert")])
         self.assertEqual(app.trouver_mot_special_chiffre(comptes, ["demo"], ["?"], borne=10), [("DEMO_b", "demo?7")])
         # Alphabet volontairement minuscule : seules 2**4 possibilités sont testées.
-        self.assertEqual(app.force_brute(comptes, [], charset="A1!b"), [("DEMO_c", "A1!b")])
+        trouves, essais, complete = app.force_brute(comptes, [], charset="A1!b")
+        self.assertEqual(trouves, [("DEMO_c", "A1!b")])
+        self.assertEqual(essais, 28)
+        self.assertTrue(complete)
+
+    def test_force_brute_respecte_le_plafond(self):
+        trouves, essais, complete = app.force_brute(
+            [("DEMO_c", "bbbb")], [], charset="ab", max_candidates=5
+        )
+        self.assertEqual(trouves, [])
+        self.assertEqual(essais, 5)
+        self.assertFalse(complete)
+
+    def test_affichage_masque_la_valeur(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+
+        sortie = StringIO()
+        with redirect_stdout(sortie):
+            app.afficher_resultats("Test", [("DEMO_a", "mot-de-passe-fictif")])
+        self.assertIn("valeur masquée", sortie.getvalue())
+        self.assertNotIn("mot-de-passe-fictif", sortie.getvalue())
 
 
 if __name__ == "__main__":
